@@ -131,6 +131,8 @@
 		$('fits').hidden = !answered || !count;
 		$('fits-list').replaceChildren(...fits.slice(0, showsAll ? count : FEW).map(row));
 		$('fits-more').hidden = showsAll || count <= FEW;
+		$('fits-compare').hidden = count < 2 || count > FEW;
+		$('fits-compare').textContent = count === 2 ? 'Compare them' : 'Compare the first two';
 		// With lots that fit, the close ones are only noise
 		const shown = answered && count <= FEW ? close.slice(0, 8) : [];
 		$('close-ones').hidden = !shown.length;
@@ -174,13 +176,47 @@
 		$('mineral').querySelector('.dialog-body').scrollTop = 0;
 	}
 
+	// ── Two side by side ─────────────────────────
+	const compared = { one: '', other: '' }, byName = LIST.map(({ name }) => name).sort();
+	for (const side of ['one', 'other']) {
+		$(`compare-${side}`).append(el('option', { value: '', textContent: 'Pick one' }), ...byName.map(name => el('option', { value: name, textContent: name })));
+		$(`compare-${side}`).addEventListener('change', e => { compared[side] = e.target.value; showCompared(); });
+	}
+	function openCompare(one, other) {
+		if (one) Object.assign(compared, { one: one.name, other: other ? other.name : '' });
+		$('mineral').close();
+		showCompared();
+		if (!$('compare').open) $('compare').showModal();
+		$('compare').querySelector('.dialog-body').scrollTop = 0;
+	}
+	const sideBySide = (one, other) => el('div', { className: 'compare-pair' }, el('div', {}, ...[].concat(one)), el('div', {}, ...[].concat(other)));
+	function showCompared() {
+		const [one, other] = [compared.one, compared.other].map(Minerals.find);
+		for (const side of ['one', 'other']) $(`compare-${side}`).value = compared[side];
+		if (!one || !other || one === other) return $('compare-answer').replaceChildren(el('p', { className: 'muted', textContent: one && one === other ? 'That\u2019s the same one twice. Change either side.' : 'Pick two minerals to see what tells them apart.' }));
+		const apart = Tests.differences(one, other).map(({ id }) => Tests.testOf(id)), rest = TESTS.filter(test => !apart.includes(test) && (one[test.id].length || other[test.id].length) && !(['magnet', 'acid'].includes(test.id) && [one, other].every(mineral => mineral[test.id].join() === 'none')));
+		const says = (mineral, { id }) => mineral[id].length ? [...(id === 'streak' || id === 'colour' ? mineral[id].map(answer => swatch(colourOf(id, answer))) : []), Tests.saysOf(mineral, id)] : '\u2013';
+		const line = (test, ...how) => el('div', { className: 'compare-line' }, el('h4', { textContent: { density: 'Density', setting: 'Found in' }[test.id] || test.name }), sideBySide(says(one, test), says(other, test)), ...how);
+		$('compare-answer').replaceChildren(
+			el('h3', { textContent: 'What tells them apart' }),
+			...(apart.length ? apart.map(test => line(test, el('p', { className: 'muted', textContent: test.how }))) : [el('p', { textContent: 'Nothing you can test in the hand does for certain. Go by how to be sure of each, below.' })]),
+			el('h3', { textContent: 'To be sure' }), sideBySide(one.sure, other.sure),
+			...(rest.length ? [el('h3', { textContent: 'Where they overlap' }), ...rest.map(test => line(test))] : []),
+			el('h3', { textContent: 'What they are' }), sideBySide([el('p', { className: 'muted', textContent: one.formula }), one.text], [el('p', { className: 'muted', textContent: other.formula }), other.text]));
+	}
+	$('compare-two').addEventListener('click', () => openCompare());
+	$('mineral-compare').addEventListener('click', () => openCompare(shown, Minerals.find(shown.like[0])));
+	$('fits-compare').addEventListener('click', () => openCompare(...found.fits.slice(0, 2).map(({ mineral }) => mineral)));
+
 	// ── Links to a mineral: ?mineral=today, ?mineral=random or ?mineral=quartz ──
+	//    and to two: ?compare=pyrite,chalcopyrite
 	const showToday = () => showMineral(Minerals.ofTheDay(new Date()), 'Mineral of the day');
 	const showRandom = () => showMineral(Minerals.atRandom(shown), 'Picked at random');
 	$('mineral-today').addEventListener('click', showToday);
 	$('mineral-random').addEventListener('click', showRandom);
 	function openLink() {
-		const asked = new URLSearchParams(location.search).get('mineral');
+		const link = new URLSearchParams(location.search), asked = link.get('mineral'), pair = (link.get('compare') || '').split(',').map(Minerals.findLoosely);
+		if (pair[0]) return openCompare(...pair);
 		if (!asked) return;
 		const mineral = Minerals.findLoosely(asked);
 		if (asked.toLowerCase() === 'today') showToday();
@@ -189,7 +225,7 @@
 		else { showView('all'); $('find').value = asked; findMinerals(); showFavourites(); }
 	}
 	// Once it's closed, a refresh shouldn't bring it back
-	$('mineral').addEventListener('close', () => { if (location.search) history.replaceState(history.state, '', location.pathname); });
+	for (const id of ['mineral', 'compare']) $(id).addEventListener('close', () => { if (location.search) history.replaceState(history.state, '', location.pathname); });
 
 	// ── All of them ──────────────────────────────
 	const inGroup = new Map();

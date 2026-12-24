@@ -129,6 +129,37 @@ test('links open a mineral', async ({ page }) => {
 	await expect(page.locator('#mineral-why')).toHaveText('Picked at random');
 });
 
+test('two side by side', async ({ page }) => {
+	const answer = page.locator('#compare-answer'), first = answer.locator('.compare-line').first();
+	await page.goto('./?compare=pyrite,chalcopyrite');
+	await expect(answer).toContainText('What tells them apart');
+	await expect(first).toContainText('6\u20136.5');
+	await expect(first).toContainText('3.5\u20134');
+	await page.click('#compare [data-close]');
+	await expect(page).toHaveURL(/mineral-identifier\/$/);
+	// From a mineral: it starts with what that one is mistaken for
+	await page.goto('./?mineral=gold');
+	await page.click('#mineral-compare');
+	await expect(page.locator('#mineral')).toBeHidden();
+	await expect(page.locator('#compare-one')).toHaveValue('Gold');
+	await expect(page.locator('#compare-other')).toHaveValue('Pyrite');
+	await page.selectOption('#compare-other', 'Gold');
+	await expect(answer).toContainText('same one twice');
+	await page.selectOption('#compare-other', '');
+	await expect(answer).toContainText('Pick two minerals');
+	await page.click('#compare [data-close]');
+	// Every pair says something, and nothing's missing
+	await page.setViewportSize({ width: 360, height: 740 });
+	await page.click('label:has([value="all"])');
+	await page.click('#compare-two');
+	for (const [one, other] of [['Quartz', 'Calcite'], ['Autunite', 'Carnotite'], ['Kaolinite', 'Tourmaline'], ['Uraninite', 'Coffinite']]) {
+		await page.selectOption('#compare-one', one); await page.selectOption('#compare-other', other);
+		await expect(answer).toContainText('To be sure');
+		expect(await answer.textContent()).not.toMatch(/undefined|NaN/);
+		expect(await page.locator('#compare .dialog-body').evaluate(e => e.scrollWidth - e.clientWidth), one).toBeLessThanOrEqual(0);
+	}
+});
+
 const pick = (page, test, answer) => page.click(`label:has([name="test-${test}"][value="${answer}"])`);
 test('looking, matching, and checking one', async ({ page }) => {
 	await page.goto('./');

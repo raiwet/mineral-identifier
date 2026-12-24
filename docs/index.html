@@ -83,7 +83,10 @@
 				<section id="fits">
 					<h2>Fits everything</h2>
 					<ul class="minerals" id="fits-list"></ul>
-					<button type="button" id="fits-more">Show them all</button>
+					<div class="row">
+						<button type="button" id="fits-more">Show them all</button>
+						<button type="button" id="fits-compare">Compare the first two</button>
+					</div>
 				</section>
 				<section id="close-ones">
 					<h2>Close</h2>
@@ -98,6 +101,7 @@
 				<div class="row" id="mineral-picks">
 					<button type="button" id="mineral-today">Mineral of the day</button>
 					<button type="button" id="mineral-random">Random</button>
+					<button type="button" id="compare-two">Compare two</button>
 				</div>
 				<p id="find-status" class="muted" role="status"></p>
 				<section id="favourites" hidden>
@@ -217,12 +221,18 @@
 						<p>They save on this device right away. On an iPhone, Safari and an app on your Home Screen keep separate lists, and Safari can clear a site you haven’t used in a while. To keep them safe and the same everywhere, <button type="button" class="link" data-open-guide="guide-setup">connect a Google Sheet</button>.</p>
 					</section>
 					<section class="part">
+						<h3>Comparing two</h3>
+						<p>Tap <b>Compare two</b> under <b>All</b>, or <b>Compare with another</b> on any mineral. What tells them apart comes first, best test at the top, with how to do it. The rest is below, where they overlap.</p>
+						<p>A test only counts as telling them apart if no answer would fit both. If nothing does, you’ll need more than a hand lens.</p>
+					</section>
+					<section class="part">
 						<h3>Links and shortcuts</h3>
 						<p>Add one of these to the end of this page’s address to open a mineral straight away:</p>
 						<ul>
 							<li><b>?mineral=today</b> is the mineral of the day. It’s the same all day, on every device, and they all get a turn before any comes up again.</li>
 							<li><b>?mineral=random</b> is a different one each time.</li>
 							<li><b>?mineral=quartz</b> is that mineral.</li>
+							<li><b>?compare=pyrite,chalcopyrite</b> puts two side by side.</li>
 						</ul>
 						<p>For a mineral of the day on an iPhone, open Shortcuts and go to Automation. Add one for a time of day, set to run right away. Give it the action <b>Open URLs</b>, with this address: <b class="address">https://raiwet.ca/mineral-identifier/?mineral=today</b></p>
 					</section>
@@ -296,6 +306,17 @@
 					<dl id="mineral-looks"></dl>
 					<h3>Mistaken for</h3>
 					<ul class="minerals" id="mineral-like"></ul>
+					<div class="row"><button type="button" id="mineral-compare">Compare with another</button></div>
+				</div>
+			</dialog>
+			<dialog id="compare" aria-labelledby="compare-title">
+				<div class="dialog-head"><h2 id="compare-title" tabindex="-1" autofocus>Compare</h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-body">
+					<div class="compare-pair compare-picks">
+						<select id="compare-one" aria-label="First mineral"></select>
+						<select id="compare-other" aria-label="Second mineral"></select>
+					</div>
+					<div id="compare-answer" aria-live="polite"></div>
 				</div>
 			</dialog>
 		</main>

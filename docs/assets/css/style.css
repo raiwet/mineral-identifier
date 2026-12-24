@@ -48,7 +48,7 @@
 .mineral-row-name b { font-size: 1.08rem; }
 .mineral-row-name .muted { min-width: 0; font-size: 0.88rem; overflow-wrap: anywhere; }
 .mineral-row-text { display: block; margin-top: 0.15rem; }
-#fits-more { margin-top: 0.8rem; }
+#fits .row { margin-top: 0.8rem; }
 
 /* All of them */
 #mineral-picks { margin-top: 0.8rem; }
@@ -75,6 +75,19 @@
 #mineral-looks dt { font-weight: 600; }
 #mineral-looks dd { margin: 0; }
 #mineral-looks .swatch { margin-right: 0.35rem; vertical-align: -3px; }
+
+/* Two side by side */
+#compare { width: min(46rem, calc(100% - 1.5rem)); }
+#compare-title { outline: none; }
+#compare h3 { margin: 1.6rem 0 0.4rem; }
+.compare-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; overflow-wrap: break-word; }
+.compare-picks { position: sticky; top: -1.2rem; z-index: 1; gap: 0.6rem; margin-top: -1.2rem; padding: 1.2rem 0 0.6rem; background: var(--bg); }  /* the pop-up's own padding, covered so nothing shows above */
+.tool .compare-picks select:not([multiple]) { padding-left: 0.7rem; padding-right: 1.9rem; background-position: right 0.6rem center; }
+.compare-line { padding: 0.6rem 0; }
+.compare-line + .compare-line { border-top: 1px solid var(--pill-bg); }
+.compare-line h4 { margin: 0 0 0.15rem; color: var(--brand); font-size: 0.95rem; }
+.compare-line p, .compare-pair p { margin: 0.3rem 0 0; font-size: 0.92rem; }
+.compare-pair .swatch { margin-right: 0.35rem; vertical-align: -3px; }
 
 @media (min-width: 700px) { .shapes { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); } }
 

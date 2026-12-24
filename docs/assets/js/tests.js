@@ -115,7 +115,7 @@ const Tests = (function () {
 	const APART = ['streak', 'hardness', 'magnet', 'acid', 'cleavage', 'lustre', 'density', 'colour'];
 	function differences(one, other) {
 		const isApart = id => id === 'cleavage' ? one.cleavage[0] !== other.cleavage[0] : id === 'hardness' ? gap(one.hardness, other.hardness) > 0.2 : id === 'density' ? gap(one.density, other.density) > 0.08 * one.density[0] : !one[id].some(answer => other[id].includes(answer));
-		return APART.filter(isApart).map(id => ({ name: testOf(id).name, one: saysOf(one, id), other: saysOf(other, id) }));
+		return APART.filter(isApart).map(id => ({ id, name: testOf(id).name, one: saysOf(one, id), other: saysOf(other, id) }));
 	}
 	// Weighed dry, then hung in a cup of water on the scale: the reading goes up by the weight
 	// of the water it pushes aside. Nothing solid is lighter than water here, so rise is the smaller
