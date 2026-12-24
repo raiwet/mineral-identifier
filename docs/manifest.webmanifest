@@ -1,0 +1,29 @@
+{
+	"id": "/mineral-identifier/",
+	"name": "Mineral Identifier",
+	"short_name": "Mineral Identifier",
+	"description": "Pick what you see and test, and it narrows down which mineral you have, and what to check next.",
+	"start_url": "/mineral-identifier/",
+	"scope": "/mineral-identifier/",
+	"display": "standalone",
+	"background_color": "#ffffff",
+	"theme_color": "#6a3d8a",
+	"icons": [
+		{
+			"src": "assets/png/icon.png",
+			"sizes": "192x192",
+			"type": "image/png"
+		},
+		{
+			"src": "assets/png/icon-512.png",
+			"sizes": "512x512",
+			"type": "image/png"
+		},
+		{
+			"src": "assets/png/icon-maskable.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
+		}
+	]
+}

@@ -1,0 +1,149 @@
+(function () {
+	const $ = id => document.getElementById(id);
+	const el = (tag, set, ...inside) => { const made = Object.assign(document.createElement(tag), set); made.append(...inside); return made; };
+	const { TESTS } = Tests, { LIST } = Minerals;
+	const lower = text => text.charAt(0).toLowerCase() + text.slice(1);
+
+	// ── What's been picked, kept for this browser tab so a refresh doesn't lose it ──
+	const STORAGE_KEY = 'mineral-identifier', START = { picks: {}, dry: '', rise: '' };
+	let data = { ...START };
+	try { data = { ...START, ...JSON.parse(sessionStorage.getItem(STORAGE_KEY)) }; } catch (e) {}
+	const keep = () => { try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {} };
+	const number = text => text.trim() ? Number(text.trim().replace(',', '.')) : NaN;
+	const measured = () => Tests.densityFrom(number(data.dry), number(data.rise));
+
+	// ── Look: every question on one page, to answer in any order ──
+	const swatch = colour => { const made = el('i', { className: 'swatch' }); made.style.background = colour; return made; };
+	for (const test of TESTS) {
+		const hasDrawings = Boolean(test.choices[0].drawing);
+		const choices = el('div', { className: hasDrawings ? 'shapes' : 'choices' }, ...test.choices.map(choice => {
+			const input = el('input', { type: test.many ? 'checkbox' : 'radio', name: `test-${test.id}`, value: choice.id });
+			if (!hasDrawings) return el('label', {}, input, el('span', {}, ...(choice.colour ? [swatch(choice.colour)] : []), choice.name));
+			const drawing = el('div', {});
+			drawing.innerHTML = Drawings.draw(choice.drawing);  // only ever this tool's own drawings
+			return el('label', { className: 'shape' }, input, el('div', { className: 'shape-card' }, drawing, el('b', { textContent: choice.name })));
+		}));
+		choices.setAttribute('role', test.many ? 'group' : 'radiogroup');
+		choices.setAttribute('aria-labelledby', `ask-${test.id}`);
+		choices.toggleAttribute('data-unpick', !test.many);
+		const section = el('section', { className: 'test', id: `test-${test.id}` }, el('h2', { id: `ask-${test.id}` }, test.ask, el('span', { className: 'best-next', textContent: 'Best next', hidden: true })), el('p', { textContent: test.how }), choices);
+		if (test.id === 'density') section.append(el('details', { id: 'measure' }, el('summary', { textContent: 'Measure it' }), el('p', { textContent: 'Weigh it dry. Then put a cup of water on the scale, zero it, and hang the piece in the water by a thread, clear of the bottom.' }), el('div', { className: 'fields' },
+			el('div', {}, el('label', { htmlFor: 'dry', textContent: 'Dry weight, g' }), el('input', { type: 'text', id: 'dry', inputMode: 'decimal', autocomplete: 'off' })),
+			el('div', {}, el('label', { htmlFor: 'rise', textContent: 'How much the scale rises, g' }), el('input', { type: 'text', id: 'rise', inputMode: 'decimal', autocomplete: 'off' }))), el('p', { id: 'measured', role: 'status' })));
+		$('view-look').append(section);
+	}
+	$('view-look').append(el('button', { type: 'button', className: 'main', id: 'see-matches' }));
+	$('view-look').addEventListener('change', e => {
+		const test = TESTS.find(({ id }) => e.target.name === `test-${id}`);
+		if (!test) return;
+		const picked = [...document.querySelectorAll(`[name="${e.target.name}"]:checked`)].map(input => input.value);
+		if (picked.length) data.picks[test.id] = test.many ? picked : picked[0]; else delete data.picks[test.id];
+		changed();
+	});
+	for (const id of ['dry', 'rise']) $(id).addEventListener('input', () => { data[id] = $(id).value; changed(); });
+	const changed = () => { $('undo').hidden = true; keep(); update(); };
+	function fillIn() {
+		for (const { id } of TESTS) for (const input of document.querySelectorAll(`[name="test-${id}"]`)) input.checked = [].concat(data.picks[id] || []).includes(input.value);
+		for (const id of ['dry', 'rise']) $(id).value = data[id];
+		if (data.dry || data.rise) $('measure').open = true;
+	}
+
+	// ── Matches ──────────────────────────────────
+	const FEW = 12;
+	let showsAll = false, found;
+	function update() {
+		const density = measured();
+		found = Tests.sortOut(LIST, data.picks, density);
+		const { fits, close, next, answered } = found, count = fits.length;
+		$('measured').textContent = density ? `Density ${density.toFixed(2)}. This is used instead of the choices above.` : data.dry.trim() && data.rise.trim() ? 'Type two numbers, with the rise smaller than the dry weight.' : '';
+		$('match-count').textContent = answered ? String(count) : '';
+		$('see-matches').textContent = !answered ? 'See every mineral' : count ? `See ${count === 1 ? 'the match' : `all ${count} matches`}` : 'See what comes close';
+		for (const { id } of TESTS) $(`test-${id}`).querySelector('.best-next').hidden = !answered || !next || next.id !== id;
+
+		$('matches-title').textContent = !answered ? 'Nothing picked yet' : count === 0 ? 'Nothing fits everything' : count === 1 ? fits[0].mineral.name : `${count} minerals fit`;
+		$('matches-note').textContent = !answered ? 'Answer a question or two under Look. Shine, hardness and streak are a good start.'
+			: count === 0 ? close.length ? 'Check your answers against the close ones below. It may also be a mineral that isn\u2019t in the list, or a mix of two.' : 'Try taking back the answer you\u2019re least sure of. It may also be a mineral that isn\u2019t in the list, or a mix of two.'
+			: count === 1 ? `It\u2019s the only one here that fits${answered < 3 ? ', but that\u2019s on very little. Test a bit more.' : ' everything. Check it the way it says below.'}`
+			: count <= 5 ? 'Check each one the way it says below.' : 'Another test or two will cut that down.';
+		$('next-test').hidden = !answered || !next;
+		if (next) { $('next-test-how').textContent = `${next.ask} ${next.how}`; $('next-test-go').onclick = () => { showView('look'); $(`test-${next.id}`).scrollIntoView(); }; }
+		$('fits').hidden = !answered || !count;
+		$('fits-list').replaceChildren(...fits.slice(0, showsAll ? count : FEW).map(row));
+		$('fits-more').hidden = showsAll || count <= FEW;
+		// With lots that fit, the close ones are only noise
+		const shown = answered && count <= FEW ? close.slice(0, 8) : [];
+		$('close-ones').hidden = !shown.length;
+		$('close-list').replaceChildren(...shown.map(row));
+		if (answered) $('fits-more').textContent = `Show all ${count}`;
+	}
+	$('fits-more').addEventListener('click', () => { showsAll = true; update(); showsAll = false; });
+	const missWords = (mineral, { test, answer, fit }) => {
+		if (test.id === 'extras') return `${Tests.choiceOf(test, answer).name}: not expected`;
+		if (test.id === 'setting') return `Not usually in ${lower(Tests.choiceOf(test, answer).name)}`;
+		return `${test.name}: ${fit ? 'nearly. ' : ''}${test.id === 'hardness' || test.id === 'density' ? 'It\u2019s' : 'Expect'} ${lower(Tests.saysOf(mineral, test.id))}`;
+	};
+	const row = ({ mineral, misses }) => mineralRow(mineral, misses.length ? misses.map(miss => missWords(mineral, miss)).join('. ') : mineral.sure);
+	const mineralRow = (mineral, text) => el('li', {}, el('button', { type: 'button', className: 'mineral-row', onclick: () => showMineral(mineral) }, el('span', { className: 'mineral-row-name' }, el('b', { textContent: mineral.name }), el('span', { className: 'muted', textContent: mineral.formula })), ...(text ? [el('span', { className: 'mineral-row-text', textContent: text })] : [])));
+
+	// ── One mineral, in a pop-up ─────────────────
+	const colourOf = (test, id) => Tests.choiceOf(Tests.testOf(test), id).colour;
+	function showMineral(mineral) {
+		$('mineral-name').textContent = mineral.name;
+		$('mineral-formula').textContent = `${mineral.formula}. ${mineral.group}`;
+		$('mineral-text').textContent = mineral.text;
+		$('mineral-sure').textContent = mineral.sure;
+		const { misses } = Tests.match([mineral], data.picks, measured())[0];
+		$('mineral-misses').hidden = !misses.length;
+		$('mineral-misses-list').replaceChildren(...misses.map(miss => el('li', { textContent: missWords(mineral, miss) })));
+		const looks = TESTS.filter(({ id }) => mineral[id].length && !(['magnet', 'acid'].includes(id) && mineral[id].join() === 'none'));
+		$('mineral-looks').replaceChildren(...looks.map(({ id, name }) => el('div', {}, el('dt', { textContent: { density: 'Density', setting: 'Found in' }[id] || name }), el('dd', {}, ...(id === 'streak' || id === 'colour' ? mineral[id].map(answer => swatch(colourOf(id, answer))) : []), Tests.saysOf(mineral, id)))));
+		$('mineral-like').replaceChildren(...mineral.like.map(name => {
+			const other = Minerals.find(name), apart = Tests.differences(mineral, other).slice(0, 3).map(({ name, other }) => `${name}: ${lower(other)}`);
+			return mineralRow(other, apart.length ? `${apart.join('. ')}.` : other.sure);
+		}));
+		if (!$('mineral').open) $('mineral').showModal();
+		$('mineral').querySelector('.dialog-body').scrollTop = 0;
+	}
+
+	// ── All of them ──────────────────────────────
+	const inGroup = new Map();
+	for (const mineral of LIST) inGroup.set(mineral.group, [...(inGroup.get(mineral.group) || []), mineral]);
+	const plain = text => text.toLowerCase().normalize('NFKD');  // so CuFeS2 finds CuFeS₂
+	const sections = [...inGroup].map(([group, minerals]) => {
+		const rows = [...minerals].sort((a, b) => a.name < b.name ? -1 : 1).map(mineral => ({ made: mineralRow(mineral), name: plain(mineral.name), words: plain(`${mineral.name} ${mineral.formula} ${mineral.group} ${mineral.text} ${mineral.sure}`) }));
+		const made = el('section', {}, el('h2', { textContent: group }), el('ul', { className: 'minerals' }, ...rows.map(({ made }) => made)));
+		$('all-list').append(made);
+		return { made, rows };
+	});
+	function findMinerals() {
+		const wanted = plain($('find').value).split(/\s+/).filter(Boolean);
+		let count = 0;
+		for (const { made, rows } of sections) {
+			for (const { made, words } of rows) { made.hidden = !wanted.every(word => words.split(/[^\p{L}\p{N}]+/u).some(other => other.startsWith(word)) || words.includes(wanted.join(' '))); if (!made.hidden) count++; }
+			made.hidden = rows.every(({ made }) => made.hidden);
+		}
+		$('find-status').textContent = !wanted.length ? `${LIST.length} minerals` : count ? `${count} ${count === 1 ? 'mineral' : 'minerals'}` : 'Nothing matches. Try fewer letters.';
+	}
+	$('find').addEventListener('input', findMinerals);
+	$('find').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+
+	// ── Starting over, with a way back ───────────
+	let before = null;
+	const restore = saved => { data = saved; keep(); fillIn(); update(); };
+	$('start-over').addEventListener('click', () => { before = data; restore({ ...START, picks: {} }); $('undo').hidden = false; });
+	$('undo').addEventListener('click', () => { restore(before); $('undo').hidden = true; });
+
+	// ── Tabs ─────────────────────────────────────
+	function showView(name) {
+		const tab = document.querySelector(`[name="view"][value="${name}"]`);
+		if (!tab.checked) { tab.checked = true; tab.dispatchEvent(new Event('change', { bubbles: true })); }
+	}
+	const showTab = () => { const picked = document.querySelector('[name="view"]:checked').value; for (const name of ['look', 'matches', 'all']) $(`view-${name}`).hidden = name !== picked; };
+	$('tabs').addEventListener('change', () => { showTab(); if (scrollY > $('tabs').offsetTop) scrollTo(0, 0); });
+	$('see-matches').addEventListener('click', () => { const { answered } = found; showView(answered ? 'matches' : 'all'); scrollTo(0, 0); });
+
+	fillIn();
+	update();
+	findMinerals();
+	showTab();
+})();

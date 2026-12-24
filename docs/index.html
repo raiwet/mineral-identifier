@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<!--
+	Mineral Identifier: raiwet.ca/mineral-identifier/
+	For hand samples and core. Pick what you see and test, in any order, and it lists the
+	minerals that fit, how to be sure of each, and the test that would narrow it down most.
+
+	Everything happens on your device. Nothing is sent, and the Content-Security-Policy below
+	stops the page from making data requests. What's picked is kept until the tab is closed.
+
+	The minerals are in minerals.js, the questions and the matching are in tests.js, the
+	drawings are in drawings.js, and the page is in app.js.
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; worker-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+		<title>Mineral Identifier</title>
+		<meta name="description" content="Pick what you see and test, and it narrows down which mineral you have, and what to check next.">
+		<!-- How the link looks when shared (Teams, Outlook, Messages, LinkedIn…) -->
+		<meta property="og:type" content="website">
+		<meta property="og:site_name" content="Michael Raiwet">
+		<meta property="og:locale" content="en_CA">
+		<meta property="og:url" content="https://raiwet.ca/mineral-identifier/">
+		<meta property="og:title" content="Mineral Identifier">
+		<meta property="og:description" content="Pick what you see and test, and it narrows down which mineral you have, and what to check next.">
+		<meta property="og:image" content="https://raiwet.ca/mineral-identifier/assets/png/share.png">
+		<meta property="og:image:width" content="1200">
+		<meta property="og:image:height" content="630">
+		<meta property="og:image:alt" content="Mineral Identifier icon">
+		<meta name="twitter:card" content="summary_large_image">
+
+		<link rel="icon" type="image/png" sizes="192x192" href="assets/png/icon.png">  <!-- home screens need a PNG -->
+		<link rel="icon" type="image/svg+xml" href="assets/svg/icon.svg">
+		<link rel="apple-touch-icon" href="assets/png/icon.png">
+		<link rel="manifest" href="manifest.webmanifest">  <!-- installable as an app -->
+		<meta name="theme-color" content="#6a3d8a">
+		<link rel="stylesheet" href="/projects/assets/css/2026-12-23/scroll.css">
+		<link rel="stylesheet" href="/projects/assets/css/2026-12-23/tool.css">
+		<link rel="stylesheet" href="/projects/assets/css/2026-12-23/popup.css">
+		<script defer src="/projects/assets/js/2026-12-23/popup.js"></script>  <!-- the Guide pop-up -->
+		<link rel="stylesheet" href="assets/css/style.css">
+		<script src="/projects/assets/js/2026-12-23/store.js"></script>  <!-- a second copy of what's saved on this device -->
+		<script src="/projects/assets/js/2026-12-23/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
+		<script src="/projects/assets/js/2026-12-23/remember.js" data-remember="view"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
+		<script src="/projects/assets/js/2026-12-23/choices.js"></script>  <!-- tap a picked answer again to unpick it -->
+		<script src="/projects/assets/js/2026-12-23/pin.js" defer></script>  <!-- the tabs stay at the top while scrolling -->
+		<script src="/projects/assets/js/2026-12-23/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
+		<script src="/projects/assets/js/2026-12-23/install.js" defer></script>  <!-- works offline, and can be installed -->
+	</head>
+	<body>
+		<nav class="nav" id="site-nav" data-logo></nav>
+
+		<main class="tool">
+			<img class="logo" src="assets/svg/icon.svg" alt="">
+			<h1>Mineral Identifier</h1>
+
+			<div class="pin">
+				<div class="choices views" id="tabs" role="radiogroup" aria-label="View">
+					<label><input type="radio" name="view" value="look" checked><span>Look</span></label>
+					<label><input type="radio" name="view" value="matches"><span>Matches <b id="match-count"></b></span></label>
+					<label><input type="radio" name="view" value="all"><span>All</span></label>
+				</div>
+			</div>
+
+			<div id="view-look"></div>
+
+			<div id="view-matches" hidden>
+				<div class="panel" aria-live="polite">
+					<h2 id="matches-title"></h2>
+					<p id="matches-note"></p>
+				</div>
+				<section id="next-test">
+					<h2>What to check next</h2>
+					<p id="next-test-how"></p>
+					<button type="button" id="next-test-go">Go to it</button>
+				</section>
+				<section id="fits">
+					<h2>Fits everything</h2>
+					<ul class="minerals" id="fits-list"></ul>
+					<button type="button" id="fits-more">Show them all</button>
+				</section>
+				<section id="close-ones">
+					<h2>Close</h2>
+					<p class="muted">Something’s off. One of your answers may be, too.</p>
+					<ul class="minerals" id="close-list"></ul>
+				</section>
+			</div>
+
+			<div id="view-all" hidden>
+				<label for="find">Find a mineral, or a word like “gold”, “potash” or “kimberlite”</label>
+				<input type="text" id="find" autocomplete="off" enterkeyhint="done">
+				<p id="find-status" class="muted" role="status"></p>
+				<div id="all-list"></div>
+			</div>
+
+			<div class="foot">
+				<button type="button" id="open-guide"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Guide</span></button>
+				<button type="button" id="start-over">Start over</button>
+				<button type="button" id="undo" hidden>Undo</button>
+			</div>
+			<dialog id="guide" aria-labelledby="guide-title">
+				<div class="dialog-head"><h2 id="guide-title">Guide</h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-body">
+					<section class="part">
+						<h3>How to use this</h3>
+						<p>Under <b>Look</b>, answer whatever you can, in any order, and skip the rest. The number on <b>Matches</b> drops as you go. The question marked <b>Best next</b> is the one that would narrow it down most.</p>
+						<p><b>Matches</b> lists what fits, commonest first, with the quickest way to be sure of each. Tap one for its details and what it’s mistaken for. <b>All</b> lists every mineral, to search or browse.</p>
+						<p>It’s for hand samples and core. It doesn’t cover thin sections.</p>
+					</section>
+					<section class="part">
+						<h3>Start here</h3>
+						<p>Shine, hardness and streak do most of the work, so start there. For something metallic, streak is the best test of all. For something glassy, go for hardness, then how it breaks.</p>
+						<p>Test one mineral, not the rock. In fine-grained rock, use a hand lens and a needle, and pick the biggest clean grain.</p>
+					</section>
+					<section class="part">
+						<h3>Hardness</h3>
+						<p>The Mohs scale runs from 1 (talc) to 10 (diamond). It’s only an order: 6 isn’t twice as hard as 3.</p>
+						<ul>
+							<li><b>Fingernail:</b> about 2.5</li>
+							<li><b>Copper</b> wire or pipe: about 3 to 3.5. An old penny works too, from before 1997</li>
+							<li><b>Knife or nail:</b> about 5.5, but cheap nails are softer, near 4</li>
+							<li><b>Glass:</b> about 5.5</li>
+							<li><b>Quartz:</b> 7</li>
+						</ul>
+						<p>Look for a groove, not a line of metal rubbed off your knife. A hard mineral takes metal off the knife and leaves a silvery mark.</p>
+					</section>
+					<section class="part">
+						<h3>Breaks and shine</h3>
+						<p><b>Cleavage</b> is where a mineral splits along flat planes. Count the directions, not the faces, and check the angles between them. A cube has three directions and six faces.</p>
+						<p><b>Metallic</b> means no light gets through at all, even on a thin edge. If you can’t decide, it probably isn’t metallic.</p>
+					</section>
+					<section class="part">
+						<h3>Weighing it</h3>
+						<p>For a clean piece, you can measure the density. Weigh it dry. Then put a cup of water on the scale and zero it. Hang the piece in the water by a thread, clear of the bottom and sides. The scale rises by the weight of the water it pushes aside, and the dry weight divided by that is the density.</p>
+						<p>Under <b>Weight</b>, open <b>Measure it</b> and type in both. Quartz should come out at 2.65, which is a good way to check your method.</p>
+					</section>
+					<section class="part">
+						<h3>How it matches</h3>
+						<p>Each answer either fits a mineral, nearly fits, or doesn’t. Nearly means an easy mix-up, like brown and red, or a hardness just past the edge. Minerals with no misses are under <b>Fits everything</b>. Those with one thing off come next, with what’s off.</p>
+						<p>Hardness, streak, magnet and acid count most, and crystal shape and where you found it count least. Those weights are this tool’s own judgement. A mineral that’s missing from the list can’t come up, so a perfect match isn’t proof.</p>
+					</section>
+					<section class="part">
+						<h3>Things that fool people</h3>
+						<ul>
+							<li><b>Tarnish</b> hides the real colour. Break a fresh piece.</li>
+							<li><b>Crumbly or fine-grained</b> material seems softer than it is. Earthy hematite rubs off on your fingers, but the mineral is harder than glass.</li>
+							<li><b>Calcite in the cracks</b> makes nearly any rock fizz.</li>
+							<li><b>Fine magnetite</b> in a rock makes its other minerals seem magnetic.</li>
+							<li><b>Quartz cement</b> makes soft minerals like chrysocolla seem hard.</li>
+							<li><b>Clays</b> can’t be told apart by eye. Use a spectrometer or an X-ray.</li>
+						</ul>
+					</section>
+					<section class="part">
+						<h3>Staying safe</h3>
+						<ul>
+							<li><b>Arsenic, lead and mercury minerals:</b> don’t lick, grind or heat them. Wash your hands before you eat.</li>
+							<li><b>Uranium minerals:</b> keep your distance, keep handling short, and don’t breathe the dust. Follow your site’s radiation rules.</li>
+							<li><b>Fibres:</b> treat fibrous serpentine, tremolite and actinolite as asbestos. Keep them wet, and don’t break them.</li>
+							<li><b>Acid and hammers:</b> wear eye protection. Acid on sulphides gives off hydrogen sulphide, which is poisonous, so use one drop, in the open.</li>
+							<li><b>Tasting</b> is only for things you already know are salt.</li>
+						</ul>
+					</section>
+					<section class="part">
+						<h3>Where it comes from</h3>
+						<p>The numbers are standard textbook values, checked against published tables where those had them. The README in the tool’s code lists the sources. For anything that matters, get an assay, an X-ray or a microscope to confirm it.</p>
+					</section>
+					<section class="part">
+						<h3>Privacy</h3>
+						<p>Everything happens on your device. What you pick stays until you close the tab, and is never sent anywhere.</p>
+					</section>
+				</div>
+			</dialog>
+			<dialog id="mineral" aria-labelledby="mineral-name">
+				<div class="dialog-head"><h2 id="mineral-name"></h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-body">
+					<p id="mineral-formula" class="muted"></p>
+					<p id="mineral-text"></p>
+					<h3>To be sure</h3>
+					<p id="mineral-sure"></p>
+					<div id="mineral-misses" hidden>
+						<h3>What doesn’t fit your answers</h3>
+						<ul id="mineral-misses-list"></ul>
+					</div>
+					<h3>What to expect</h3>
+					<dl id="mineral-looks"></dl>
+					<h3>Mistaken for</h3>
+					<ul class="minerals" id="mineral-like"></ul>
+				</div>
+			</dialog>
+		</main>
+		<script src="assets/js/minerals.js"></script>
+		<script src="assets/js/tests.js"></script>
+		<script src="assets/js/drawings.js"></script>
+		<script src="assets/js/app.js"></script>
+	</body>
+</html>
