@@ -152,5 +152,28 @@ const Minerals = (function () {
 		mineral(OTHER, 'Hemimorphite', 'Zn\u2084Si\u2082O\u2087(OH)\u2082\u00b7H\u2082O', 1, [4.5, 5], [3.4, 3.5], { lustre: 'glassy silky dull', colour: 'white blue green yellow', streak: 'white', cleavage: 'two-slanted none', habit: 'round blades', setting: 'weathered' }, 'With smithsonite, where zinc ore weathers.', 'Like smithsonite, but it doesn\u2019t fizz.', 'Smithsonite, Prehnite'),
 		mineral(OTHER, 'Coffinite', 'U(SiO\u2084)\u00b7nH\u2082O', 1, [5, 6], [5.1, 7.2], { lustre: 'greasy dull', colour: 'black brown', streak: 'black grey brown', cleavage: 'none', habit: 'earthy', setting: 'sediment vein', extras: 'radioactive' }, 'A uranium silicate, often with or after uraninite.', 'Looks like sooty pitchblende, and only a lab can say which. Handle it as little as you can, and wash your hands.', 'Uraninite'),
 	];
-	return { LIST, find: name => LIST.find(mineral => mineral.name === name) };
+	const find = name => LIST.find(mineral => mineral.name === name);
+	// By a name in a link, however it's typed: quartz, Quartz or weathered-biotite
+	const plain = text => text.toLowerCase().replace(/[^a-z]/g, '');
+	const findLoosely = name => LIST.find(mineral => plain(mineral.name) === plain(name));
+
+	// ── Mineral of the day ───────────────────────
+	// They all get a turn before any comes up again, in a new order each time round. The same
+	// date gives the same mineral on every device. Adding a mineral to the list reshuffles it
+	const PROPER = LIST.filter(({ name }) => name !== 'Weathered biotite');  // it isn't one
+	function shuffled(round) {
+		const order = [...PROPER];
+		let seed = round * 7919 % 2147483646 + 1;
+		const random = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647; };
+		for (let i = 0; i < 5; i++) random();  // the first few are too alike from one round to the next
+		for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+		return order;
+	}
+	function ofTheDay(date) {
+		const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);  // by the date where you are
+		return shuffled(Math.floor(day / PROPER.length))[day % PROPER.length];
+	}
+	const atRandom = not => { const others = PROPER.filter(mineral => mineral !== not); return others[Math.floor(Math.random() * others.length)]; };
+
+	return { LIST, find, findLoosely, ofTheDay, atRandom };
 })();

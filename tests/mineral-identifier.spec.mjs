@@ -91,6 +91,44 @@ test('says what sets two apart', () => {
 	expect(apart('Calcite', 'Dolomite')).toContain('Acid');
 });
 
+test('the mineral of the day: the same all day, and all of them before any repeats', () => {
+	const on = (day, hour = 9) => Minerals.ofTheDay(new Date(2026, 11, 24 + day, hour)).name;
+	expect(on(0, 0)).toBe(on(0, 23));
+	expect(on(0)).not.toBe(on(1));
+	const turns = LIST.length - 1;  // weathered biotite isn't a mineral
+	// Find where a round starts, then go through it
+	const start = turns - Math.floor(Date.UTC(2026, 11, 24) / 86400000) % turns;
+	for (const round of [0, 1]) {
+		const seen = Array.from({ length: turns }, (_, i) => on(start + round * turns + i));
+		expect(new Set(seen).size).toBe(turns);
+		expect(seen).not.toContain('Weathered biotite');
+	}
+	expect(Array.from({ length: 5 }, (_, i) => on(start + i))).not.toEqual(Array.from({ length: 5 }, (_, i) => on(start + turns + i)));
+});
+
+test('links open a mineral', async ({ page }) => {
+	const name = page.locator('#mineral-name');
+	await page.clock.setFixedTime(new Date(2026, 11, 24, 9));
+	await page.goto('./?mineral=today');
+	await expect(name).toHaveText(Minerals.ofTheDay(new Date(2026, 11, 24)).name);
+	await expect(page.locator('#mineral-why')).toHaveText('Mineral of the day');
+	await page.click('#mineral [data-close]');
+	await expect(page).toHaveURL(/mineral-identifier\/$/);
+	await page.reload();
+	await expect(page.locator('#mineral')).toBeHidden();
+	const seen = new Set();
+	for (let i = 0; i < 6; i++) { await page.goto('./?mineral=random'); await expect(name).toBeVisible(); seen.add(await name.textContent()); }
+	expect(seen.size).toBeGreaterThan(2);
+	await page.goto('./?mineral=weathered-biotite');
+	await expect(name).toHaveText('Weathered biotite');
+	await expect(page.locator('#mineral-why')).toBeHidden();
+	await page.goto('./?mineral=lithium');  // not a mineral, so it searches
+	await expect(page.locator('#all-list .mineral-row:visible').first()).toBeVisible();
+	await expect(page.locator('#find')).toHaveValue('lithium');
+	await page.click('#mineral-random');
+	await expect(page.locator('#mineral-why')).toHaveText('Picked at random');
+});
+
 const pick = (page, test, answer) => page.click(`label:has([name="test-${test}"][value="${answer}"])`);
 test('looking, matching, and checking one', async ({ page }) => {
 	await page.goto('./');

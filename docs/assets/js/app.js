@@ -87,7 +87,10 @@
 
 	// ── One mineral, in a pop-up ─────────────────
 	const colourOf = (test, id) => Tests.choiceOf(Tests.testOf(test), id).colour;
-	function showMineral(mineral) {
+	let shown = null;
+	function showMineral(mineral, why = '') {
+		shown = mineral;
+		$('mineral-why').textContent = why;
 		$('mineral-name').textContent = mineral.name;
 		$('mineral-formula').textContent = `${mineral.formula}. ${mineral.group}`;
 		$('mineral-text').textContent = mineral.text;
@@ -104,6 +107,23 @@
 		if (!$('mineral').open) $('mineral').showModal();
 		$('mineral').querySelector('.dialog-body').scrollTop = 0;
 	}
+
+	// ── Links to a mineral: ?mineral=today, ?mineral=random or ?mineral=quartz ──
+	const showToday = () => showMineral(Minerals.ofTheDay(new Date()), 'Mineral of the day');
+	const showRandom = () => showMineral(Minerals.atRandom(shown), 'Picked at random');
+	$('mineral-today').addEventListener('click', showToday);
+	$('mineral-random').addEventListener('click', showRandom);
+	function openLink() {
+		const asked = new URLSearchParams(location.search).get('mineral');
+		if (!asked) return;
+		const mineral = Minerals.findLoosely(asked);
+		if (asked.toLowerCase() === 'today') showToday();
+		else if (asked.toLowerCase() === 'random') showRandom();
+		else if (mineral) showMineral(mineral);
+		else { showView('all'); $('find').value = asked; findMinerals(); }
+	}
+	// Once it's closed, a refresh shouldn't bring it back
+	$('mineral').addEventListener('close', () => { if (location.search) history.replaceState(history.state, '', location.pathname); });
 
 	// ── All of them ──────────────────────────────
 	const inGroup = new Map();
@@ -146,4 +166,5 @@
 	update();
 	findMinerals();
 	showTab();
+	openLink();
 })();

@@ -90,6 +90,10 @@
 			<div id="view-all" hidden>
 				<label for="find">Find a mineral, or a word like “gold”, “potash” or “kimberlite”</label>
 				<input type="text" id="find" autocomplete="off" enterkeyhint="done">
+				<div class="row" id="mineral-picks">
+					<button type="button" id="mineral-today">Mineral of the day</button>
+					<button type="button" id="mineral-random">Random</button>
+				</div>
 				<p id="find-status" class="muted" role="status"></p>
 				<div id="all-list"></div>
 			</div>
@@ -166,14 +170,25 @@
 						<p>The numbers are standard textbook values, checked against published tables where those had them. The README in the tool’s code lists the sources. For anything that matters, get an assay, an X-ray or a microscope to confirm it.</p>
 					</section>
 					<section class="part">
+						<h3>Links and shortcuts</h3>
+						<p>Add one of these to the end of this page’s address to open a mineral straight away:</p>
+						<ul>
+							<li><b>?mineral=today</b> is the mineral of the day. It’s the same all day, on every device, and they all get a turn before any comes up again.</li>
+							<li><b>?mineral=random</b> is a different one each time.</li>
+							<li><b>?mineral=quartz</b> is that mineral.</li>
+						</ul>
+						<p>For a mineral of the day on an iPhone, open Shortcuts and go to Automation. Add one for a time of day, set to run right away. Give it the action <b>Open URLs</b>, with this address: <b class="address">https://raiwet.ca/mineral-identifier/?mineral=today</b></p>
+					</section>
+					<section class="part">
 						<h3>Privacy</h3>
 						<p>Everything happens on your device. What you pick stays until you close the tab, and is never sent anywhere.</p>
 					</section>
 				</div>
 			</dialog>
 			<dialog id="mineral" aria-labelledby="mineral-name">
-				<div class="dialog-head"><h2 id="mineral-name"></h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-head"><h2 id="mineral-name" tabindex="-1" autofocus></h2><button type="button" data-close>Done</button></div>
 				<div class="dialog-body">
+					<p id="mineral-why"></p>
 					<p id="mineral-formula" class="muted"></p>
 					<p id="mineral-text"></p>
 					<h3>To be sure</h3>

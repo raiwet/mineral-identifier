@@ -16,6 +16,12 @@ Live at **[raiwet.ca/mineral-identifier](https://raiwet.ca/mineral-identifier/)*
 | `docs/assets/js/app.js` | The page itself |
 | `docs/assets/svg/icon.svg`, `docs/assets/png/icon.png` | Its icon (the PNG is for home screens) |
 
+## Links
+
+- `?mineral=today`: the mineral of the day. It changes at midnight where you are, and all of them get a turn before any repeats
+- `?mineral=random`: a different one each time
+- `?mineral=quartz`: that one
+
 ## Where the numbers come from
 
 The hardness, density, streak and cleavage are standard textbook values, written from general knowledge and then checked:

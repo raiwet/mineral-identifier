@@ -51,12 +51,17 @@
 #fits-more { margin-top: 0.8rem; }
 
 /* All of them */
+#mineral-picks { margin-top: 0.8rem; }
 #all-list section { margin-top: 1.6rem; }
 
 /* One mineral */
 #mineral { width: min(40rem, calc(100% - 1.5rem)); }
 #mineral h3 { margin: 1.4rem 0 0.3rem; }
 #mineral p { margin: 0.4rem 0 0; }
+#mineral-why { color: var(--brand); font-weight: 600; }
+#mineral-why:empty { display: none; }
+.address { overflow-wrap: anywhere; }
+#mineral-name { outline: none; }  /* it only takes the focus so the Done button isn't ringed */
 #mineral-formula { overflow-wrap: anywhere; }
 #mineral-looks { margin: 0; }
 #mineral-looks div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.8rem; padding: 0.4rem 0; }
