@@ -13,8 +13,13 @@ Live at **[raiwet.ca/mineral-identifier](https://raiwet.ca/mineral-identifier/)*
 | `docs/assets/js/minerals.js` | The minerals. To add or fix one, start here |
 | `docs/assets/js/tests.js` | The questions, how answers are matched, how much each counts, and which test to do next |
 | `docs/assets/js/drawings.js` | The drawings of breaks and crystal shapes |
+| `docs/assets/js/favourites.js` | Favourites, as rows for the Sheet, and back |
 | `docs/assets/js/app.js` | The page itself |
 | `docs/assets/svg/icon.svg`, `docs/assets/png/icon.png` | Its icon (the PNG is for home screens) |
+
+## Favourites
+
+They're saved on the device first (localStorage, `mineral-favourites`), then in your own Google Sheet or a file if you connect one, in a tab called "Favourite minerals". A mineral's name is its ID there, so don't rename one in `minerals.js`.
 
 ## Links
 
@@ -54,9 +59,9 @@ It also loads files shared by all the tools from the main site (raiwet.github.io
 dated release. This one uses **2026-12-23**:
 
 - `/projects/assets/css/2026-12-23/`: `tool.css` (the base look), `popup.css` (the Guide pop-up) and `scroll.css` (scroll bars)
-- `/projects/assets/js/2026-12-23/`: `look.js`, `remember.js`, `choices.js`, `pin.js`, `guide.js`, `popup.js`, `install.js` and `store.js`
+- `/projects/assets/js/2026-12-23/`: `look.js`, `remember.js`, `choices.js`, `pin.js`, `guide.js`, `popup.js`, `install.js`, `store.js`, `safety.js`, `copy.js`, `sync.js`, `tracker.js` and `sheet-script.gs`
 
 To move it to a newer release, change `2026-12-23` in `docs/index.html` and `docs/sw.js`, and check
 the tool still looks and works right. Details are in the main site's `docs/projects/assets/README.md`.
 
-What you pick is kept until the tab is closed, and never sent.
+What you pick is kept until the tab is closed, and never sent. Favourites go only to your own Sheet or file.

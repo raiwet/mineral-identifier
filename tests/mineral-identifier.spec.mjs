@@ -1,7 +1,7 @@
 // The Mineral Identifier's tests
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
-import { test, expect, toolTests } from './.site/tests/kit/common.mjs';
+import { test, expect, toolTests, sheet, connect, stored } from './.site/tests/kit/common.mjs';
 
 toolTests({ name: 'Mineral Identifier' });
 
@@ -194,6 +194,86 @@ test('finding a mineral by name, formula or use', async ({ page }) => {
 	await page.fill('#find', 'kimberlite'); expect(await shown()).toEqual(expect.arrayContaining(['Garnet', 'Ilmenite', 'Chromite', 'Diopside', 'Diamond']));
 	await page.fill('#find', 'lithium'); expect(await shown()).toContain('Spodumene');
 	await page.fill('#find', 'zzz'); await expect(page.locator('#find-status')).toContainText('Nothing matches');
+});
+
+// ── Favourites ───────────────────────────────
+const star = async (page, name) => { await page.goto(`./?mineral=${name}`); await page.click('#favourite'); await page.click('#mineral [data-close]'); };
+const favourites = async page => Object.keys((await stored(page, 'mineral-favourites'))?.favourites || {}).sort();
+const inSheet = async () => ((await sheet.dump())['Favourite minerals'] || []).slice(1).map(([name]) => name).filter(Boolean).sort();
+
+test('a favourite stays, is listed first, and can be taken off and put back', async ({ page }) => {
+	await page.goto('./?mineral=quartz');
+	await expect(page.locator('#favourite')).toHaveAttribute('aria-pressed', 'false');
+	await page.click('#favourite');
+	await expect(page.locator('#toast-text')).toHaveText('Quartz is a favourite.');
+	await expect(page.locator('#favourite')).toHaveAttribute('aria-label', 'Take Quartz off your favourites');
+	await page.goto('./');
+	await expect(page.locator('#sync-bar')).toBeHidden();
+	await page.click('label:has([value="all"])');
+	await expect(page.locator('#favourites-list b')).toHaveText(['Quartz']);
+	await expect(page.locator('#all-list .favourite-star:visible')).toHaveCount(1);
+	await page.fill('#find', 'gold');
+	await expect(page.locator('#favourites')).toBeHidden();
+	await page.fill('#find', '');
+	await page.click('#favourites-list button');
+	await page.click('#favourite');
+	expect(await favourites(page)).toEqual([]);
+	await page.click('#toast-undo');
+	expect(await favourites(page)).toEqual(['Quartz']);
+	await expect(page.locator('#favourite')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('an old tab doesn\u2019t lose what a newer one saved', async ({ page, context }) => {
+	await page.goto('./?mineral=gold');
+	const newer = await context.newPage();
+	await newer.goto('./?mineral=halite');
+	await newer.click('#favourite');
+	await page.click('#favourite');
+	expect(await favourites(page)).toEqual(['Gold', 'Halite']);
+});
+
+test('favourites reach the Sheet and a second device, and so does taking one off', async ({ page, device }) => {
+	await sheet.reset();
+	const key = await sheet.key();
+	await star(page, 'gold');  // already here when it's connected
+	await connect(page, key);
+	await expect(page.locator('#sync-bar')).toBeVisible();
+	await star(page, 'sylvite');
+	await expect.poll(inSheet, { timeout: 15000 }).toEqual(['Gold', 'Sylvite']);
+	const [headers, gold] = (await sheet.dump())['Favourite minerals'];
+	expect(headers).toEqual(['Mineral', 'Formula', 'Group', 'Added']);
+	expect(gold.slice(0, 3)).toEqual(['Gold', 'Au', 'Native elements']);
+	const other = await device();
+	await star(other, 'uraninite');
+	await connect(other, key);
+	await expect.poll(() => favourites(other), { timeout: 15000 }).toEqual(['Gold', 'Sylvite', 'Uraninite']);
+	await star(other, 'gold');  // off again
+	await expect.poll(inSheet, { timeout: 15000 }).toEqual(['Sylvite', 'Uraninite']);
+	await page.reload();
+	await expect.poll(() => favourites(page), { timeout: 15000 }).toEqual(['Sylvite', 'Uraninite']);
+});
+
+test('shares another tool\u2019s Sheet, once you say so', async ({ page }) => {
+	await sheet.reset();
+	const key = await sheet.key();
+	await fetch('http://localhost:8171/', { method: 'POST', body: JSON.stringify({ key, ops: [{ action: 'save', table: 'Highlights', headers: ['Highlight ID', 'Words'], formats: ['@', '@'], rows: [['h1', 'theirs']] }], pull: [] }) });
+	await star(page, 'galena');
+	await page.click('#open-settings');
+	await page.fill('#sheet-url', 'https://script.google.com/macros/s/test/exec');
+	await page.fill('#sheet-key', key);
+	await page.click('#connect');
+	await expect(page.locator('dialog.sync-check')).toContainText('Library');
+	await page.click('dialog.sync-check [data-yes]');
+	await expect.poll(inSheet, { timeout: 15000 }).toEqual(['Galena']);
+	expect(JSON.stringify((await sheet.dump()).Highlights)).toContain('theirs');
+});
+
+test('favourites export, and Settings has a backup', async ({ page }) => {
+	await star(page, 'pyrite');
+	await page.click('#open-settings');
+	await expect(page.locator('#settings [data-safety] button').first()).toBeVisible();
+	const [file] = await Promise.all([page.waitForEvent('download'), page.click('#export')]);
+	expect(await fs.readFile(await file.path(), 'utf8')).toContain('Pyrite,FeS\u2082,Sulphides');
 });
 
 test('on a phone, nothing is wider than the screen', async ({ page }) => {

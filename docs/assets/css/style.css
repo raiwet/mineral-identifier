@@ -54,6 +54,12 @@
 #mineral-picks { margin-top: 0.8rem; }
 #all-list section { margin-top: 1.6rem; }
 
+/* Favourites: the star in the pop-up, and the small ones beside names */
+#favourites { margin-top: 1.6rem; }
+.favourite-star svg { display: block; width: 15px; height: 15px; fill: var(--brand); }
+#mineral .dialog-head h2 { flex: 1; min-width: 0; }
+#favourite[aria-pressed="true"] svg { fill: currentColor; }
+
 /* One mineral */
 #mineral { width: min(40rem, calc(100% - 1.5rem)); }
 #mineral h3 { margin: 1.4rem 0 0.3rem; }

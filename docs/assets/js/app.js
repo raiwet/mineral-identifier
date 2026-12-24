@@ -1,7 +1,7 @@
 (function () {
-	const $ = id => document.getElementById(id);
-	const el = (tag, set, ...inside) => { const made = Object.assign(document.createElement(tag), set); made.append(...inside); return made; };
+	const { $, el, saved, savedConnection, saveRows, deleteRows, say, connectionSettings, downloadCsv, keepSyncing, today } = Tracker;  // the parts every tracker shares
 	const { TESTS } = Tests, { LIST } = Minerals;
+	let shown = null;  // the mineral in the pop-up
 	const lower = text => text.charAt(0).toLowerCase() + text.slice(1);
 
 	// ── What's been picked, kept for this browser tab so a refresh doesn't lose it ──
@@ -11,6 +11,67 @@
 	const keep = () => { try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {} };
 	const number = text => text.trim() ? Number(text.trim().replace(',', '.')) : NaN;
 	const measured = () => Tests.densityFrom(number(data.dry), number(data.rise));
+
+	// ── Favourites: kept on this device, then in the Sheet ──
+	const FAVOURITES_KEY = 'mineral-favourites', CONNECTION_KEY = 'mineral-favourites-sheet';
+	const { data: kept, keep: keepFavourites } = saved(FAVOURITES_KEY, { favourites: {}, queue: [], lastSync: 0 });
+	// It's often open in more than one tab (a link opens a new one), so an old tab first takes in what
+	// a newer one saved. A change already on its way stays the same object, for sync.js.
+	function catchUp() {
+		let now;
+		try { now = JSON.parse(localStorage.getItem(FAVOURITES_KEY)); } catch (e) {}
+		if (!now) return;
+		now.queue = now.queue.map(op => kept.queue.find(mine => mine.id === op.id && mine.type === op.type) || op);
+		Object.assign(kept, now);
+	}
+	addEventListener('storage', e => { if (e.key === FAVOURITES_KEY) { catchUp(); showFavourites(); syncer.show(); } });
+	document.addEventListener('visibilitychange', () => { if (!document.hidden) { catchUp(); showFavourites(); } });
+
+	const connection = savedConnection(CONNECTION_KEY);
+	const syncer = ToolSync({
+		tool: 'mineral-identifier', name: 'Mineral Identifier',
+		data: () => kept, keep: keepFavourites,
+		conn: connection,
+		toOps({ type, id }) {
+			if (type === 'save') return kept.favourites[id] && saveRows(Favourites.TABLE, Favourites.COLUMNS, [Favourites.row(kept.favourites[id])]);
+			if (type === 'delete') return deleteRows(Favourites.TABLE, 'Mineral', [id]);
+		},
+		pull: () => [Favourites.TABLE],
+		apply(tables) { kept.favourites = syncer.merge(Favourites.fromTable(tables[Favourites.TABLE]), kept.favourites); },
+		everything: () => Object.keys(kept.favourites).map(id => ({ type: 'save', id })),
+		render: () => showFavourites(),
+		shown() {
+			$('sync-bar').hidden = !syncer.connected() && !syncer.problem;  // nothing to say to someone who only looks minerals up
+			settings.showNudge();
+			if (!Object.keys(kept.favourites).length || document.querySelector('.safety-banner')) $('nudge').hidden = true;  // nothing to keep yet, or the backup reminder already says it
+		},
+	});
+	const settings = connectionSettings({ syncer, ...connection, syncing: 'Your favourites are syncing', staying: 'Your favourites stay here' });
+	const isFavourite = ({ name }) => name in kept.favourites;
+	function setFavourite({ name }, wanted, favourite = { id: name, added: today() }) {
+		catchUp();
+		if (wanted) kept.favourites[name] = favourite; else delete kept.favourites[name];
+		syncer.queue({ type: wanted ? 'save' : 'delete', id: name });
+		showFavourites();
+		syncer.show();
+		syncer.run();
+	}
+	$('favourite').addEventListener('click', () => {
+		const mineral = shown, was = kept.favourites[mineral.name];
+		setFavourite(mineral, !was);
+		if (was) say(`${mineral.name} is off your favourites.`, () => setFavourite(mineral, true, was)); else say(`${mineral.name} is a favourite.`);
+	});
+	function showFavourites() {
+		for (const star of document.querySelectorAll('.favourite-star')) star.hidden = !(star.dataset.mineral in kept.favourites);
+		if (shown) {
+			const is = isFavourite(shown);
+			$('favourite').setAttribute('aria-pressed', String(is));
+			$('favourite').setAttribute('aria-label', is ? `Take ${shown.name} off your favourites` : `Make ${shown.name} a favourite`);
+		}
+		const minerals = Favourites.listed(kept.favourites);
+		$('favourites').hidden = !minerals.length || Boolean($('find').value.trim());  // out of the way of a search
+		$('favourites-list').replaceChildren(...minerals.map(mineral => mineralRow(mineral)));
+	}
 
 	// ── Look: every question on one page, to answer in any order ──
 	const swatch = colour => { const made = el('i', { className: 'swatch' }); made.style.background = colour; return made; };
@@ -83,11 +144,15 @@
 		return `${test.name}: ${fit ? 'nearly. ' : ''}${test.id === 'hardness' || test.id === 'density' ? 'It\u2019s' : 'Expect'} ${lower(Tests.saysOf(mineral, test.id))}`;
 	};
 	const row = ({ mineral, misses }) => mineralRow(mineral, misses.length ? misses.map(miss => missWords(mineral, miss)).join('. ') : mineral.sure);
-	const mineralRow = (mineral, text) => el('li', {}, el('button', { type: 'button', className: 'mineral-row', onclick: () => showMineral(mineral) }, el('span', { className: 'mineral-row-name' }, el('b', { textContent: mineral.name }), el('span', { className: 'muted', textContent: mineral.formula })), ...(text ? [el('span', { className: 'mineral-row-text', textContent: text })] : [])));
+	function starFor(mineral) {
+		const star = el('span', { className: 'favourite-star', innerHTML: '<svg viewBox="0 0 24 24" role="img" aria-label="Favourite"><use href="#star"/></svg>', hidden: !isFavourite(mineral) });
+		star.dataset.mineral = mineral.name;
+		return star;
+	}
+	const mineralRow = (mineral, text) => el('li', {}, el('button', { type: 'button', className: 'mineral-row', onclick: () => showMineral(mineral) }, el('span', { className: 'mineral-row-name' }, el('b', { textContent: mineral.name }), starFor(mineral), el('span', { className: 'muted', textContent: mineral.formula })), ...(text ? [el('span', { className: 'mineral-row-text', textContent: text })] : [])));
 
 	// ── One mineral, in a pop-up ─────────────────
 	const colourOf = (test, id) => Tests.choiceOf(Tests.testOf(test), id).colour;
-	let shown = null;
 	function showMineral(mineral, why = '') {
 		shown = mineral;
 		$('mineral-why').textContent = why;
@@ -104,6 +169,7 @@
 			const other = Minerals.find(name), apart = Tests.differences(mineral, other).slice(0, 3).map(({ name, other }) => `${name}: ${lower(other)}`);
 			return mineralRow(other, apart.length ? `${apart.join('. ')}.` : other.sure);
 		}));
+		showFavourites();
 		if (!$('mineral').open) $('mineral').showModal();
 		$('mineral').querySelector('.dialog-body').scrollTop = 0;
 	}
@@ -120,7 +186,7 @@
 		if (asked.toLowerCase() === 'today') showToday();
 		else if (asked.toLowerCase() === 'random') showRandom();
 		else if (mineral) showMineral(mineral);
-		else { showView('all'); $('find').value = asked; findMinerals(); }
+		else { showView('all'); $('find').value = asked; findMinerals(); showFavourites(); }
 	}
 	// Once it's closed, a refresh shouldn't bring it back
 	$('mineral').addEventListener('close', () => { if (location.search) history.replaceState(history.state, '', location.pathname); });
@@ -144,8 +210,12 @@
 		}
 		$('find-status').textContent = !wanted.length ? `${LIST.length} minerals` : count ? `${count} ${count === 1 ? 'mineral' : 'minerals'}` : 'Nothing matches. Try fewer letters.';
 	}
-	$('find').addEventListener('input', findMinerals);
+	$('find').addEventListener('input', () => { findMinerals(); showFavourites(); });
 	$('find').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+
+	// ── Settings ─────────────────────────────────
+	$('open-settings').addEventListener('click', () => { settings.fill(); $('settings').showModal(); });
+	$('export').addEventListener('click', () => downloadCsv([Favourites.COLUMNS.map(([name]) => name), ...Favourites.listed(kept.favourites).map(({ name }) => Favourites.row(kept.favourites[name]))], `favourite-minerals-${today()}.csv`));
 
 	// ── Starting over, with a way back ───────────
 	let before = null;
@@ -165,6 +235,10 @@
 	fillIn();
 	update();
 	findMinerals();
+	showFavourites();
 	showTab();
 	openLink();
+	syncer.show();
+	syncer.run();
+	keepSyncing(syncer, () => kept.lastSync);
 })();
