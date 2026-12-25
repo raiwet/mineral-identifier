@@ -5,7 +5,7 @@
 	minerals that fit, how to be sure of each, and the test that would narrow it down most.
 
 	What's picked is kept until the tab is closed. Favourites are kept on this device, and in your
-	own Google Sheet if you connect one, through its script (/projects/assets/js/2026-12-25/sheet-script.gs),
+	own Google Sheet if you connect one, through its script (/projects/assets/js/2026-12-25-2/sheet-script.gs),
 	in a tab called "Favourite minerals". Nothing goes anywhere else: the Content-Security-Policy
 	below only allows Google's script addresses.
 
@@ -38,20 +38,20 @@
 		<link rel="apple-touch-icon" href="assets/png/icon.png">
 		<link rel="manifest" href="manifest.webmanifest">  <!-- installable as an app -->
 		<meta name="theme-color" content="#6a3d8a">
-		<link rel="stylesheet" href="/projects/assets/css/2026-12-25/scroll.css">
-		<link rel="stylesheet" href="/projects/assets/css/2026-12-25/tool.css">
-		<link rel="stylesheet" href="/projects/assets/css/2026-12-25/popup.css">
-		<script defer src="/projects/assets/js/2026-12-25/popup.js"></script>  <!-- the Guide pop-up -->
+		<link rel="stylesheet" href="/projects/assets/css/2026-12-25-2/scroll.css">
+		<link rel="stylesheet" href="/projects/assets/css/2026-12-25-2/tool.css">
+		<link rel="stylesheet" href="/projects/assets/css/2026-12-25-2/popup.css">
+		<script defer src="/projects/assets/js/2026-12-25-2/popup.js"></script>  <!-- the Guide pop-up -->
 		<link rel="stylesheet" href="assets/css/style.css">
-		<script src="/projects/assets/js/2026-12-25/store.js"></script>  <!-- a second copy of what's saved on this device -->
-		<script src="/projects/assets/js/2026-12-25/safety.js" data-keys="mineral-favourites mineral-favourites-sheet" data-name="Mineral Identifier"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
-		<script src="/projects/assets/js/2026-12-25/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
-		<script src="/projects/assets/js/2026-12-25/remember.js" data-remember="view"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
-		<script src="/projects/assets/js/2026-12-25/choices.js"></script>  <!-- tap a picked answer again to unpick it -->
-		<script src="/projects/assets/js/2026-12-25/pin.js" defer></script>  <!-- the tabs stay at the top while scrolling -->
-		<script src="/projects/assets/js/2026-12-25/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
-		<script src="/projects/assets/js/2026-12-25/copy.js" defer></script>  <!-- copy buttons in boxes marked data-copy -->
-		<script src="/projects/assets/js/2026-12-25/install.js" defer></script>  <!-- works offline, and can be installed -->
+		<script src="/projects/assets/js/2026-12-25-2/store.js" data-main="mineral-favourites"></script>  <!-- what's saved on this device: read before the tool starts -->
+		<script src="/projects/assets/js/2026-12-25-2/safety.js" data-keys="mineral-favourites mineral-favourites-sheet" data-name="Mineral Identifier"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
+		<script src="/projects/assets/js/2026-12-25-2/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
+		<script src="/projects/assets/js/2026-12-25-2/remember.js" data-remember="view"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
+		<script src="/projects/assets/js/2026-12-25-2/choices.js"></script>  <!-- tap a picked answer again to unpick it -->
+		<script src="/projects/assets/js/2026-12-25-2/pin.js" defer></script>  <!-- the tabs stay at the top while scrolling -->
+		<script src="/projects/assets/js/2026-12-25-2/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
+		<script src="/projects/assets/js/2026-12-25-2/copy.js" defer></script>  <!-- copy buttons in boxes marked data-copy -->
+		<script src="/projects/assets/js/2026-12-25-2/install.js" defer></script>  <!-- works offline, and can be installed -->
 	</head>
 	<body>
 		<nav class="nav" id="site-nav" data-logo></nav>
@@ -324,8 +324,8 @@
 		<script src="assets/js/tests.js"></script>
 		<script src="assets/js/drawings.js"></script>
 		<script src="assets/js/favourites.js"></script>
-		<script src="/projects/assets/js/2026-12-25/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
-		<script src="/projects/assets/js/2026-12-25/tracker.js"></script>  <!-- messages, the Sheet connection, export -->
+		<script src="/projects/assets/js/2026-12-25-2/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
+		<script src="/projects/assets/js/2026-12-25-2/tracker.js"></script>  <!-- messages, the Sheet connection, export -->
 		<script src="assets/js/app.js"></script>
 	</body>
 </html>

@@ -1,4 +1,4 @@
-(function () {
+Tracker.start(function () {
 	const { $, el, saved, savedConnection, saveRows, deleteRows, say, connectionSettings, downloadCsv, keepSyncing, today } = Tracker;  // the parts every tracker shares
 	const { TESTS } = Tests, { LIST } = Minerals;
 	let shown = null;  // the mineral in the pop-up
@@ -268,4 +268,4 @@
 	syncer.show();
 	syncer.run();
 	keepSyncing(syncer, () => kept.lastSync);
-})();
+});
