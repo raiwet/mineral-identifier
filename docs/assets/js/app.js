@@ -15,17 +15,8 @@
 	// ── Favourites: kept on this device, then in the Sheet ──
 	const FAVOURITES_KEY = 'mineral-favourites', CONNECTION_KEY = 'mineral-favourites-sheet';
 	const { data: kept, keep: keepFavourites } = saved(FAVOURITES_KEY, { favourites: {}, queue: [], lastSync: 0 });
-	// It's often open in more than one tab (a link opens a new one), so an old tab first takes in what
-	// a newer one saved. A change already on its way stays the same object, for sync.js.
-	function catchUp() {
-		let now;
-		try { now = JSON.parse(localStorage.getItem(FAVOURITES_KEY)); } catch (e) {}
-		if (!now) return;
-		now.queue = now.queue.map(op => kept.queue.find(mine => mine.id === op.id && mine.type === op.type) || op);
-		Object.assign(kept, now);
-	}
-	addEventListener('storage', e => { if (e.key === FAVOURITES_KEY) { catchUp(); showFavourites(); syncer.show(); } });
-	document.addEventListener('visibilitychange', () => { if (!document.hidden) { catchUp(); showFavourites(); } });
+	// It's often open in more than one tab (a link opens a new one), so an old tab first takes in what a newer one saved (tracker.js)
+	const catchUp = () => Tracker.catchUp(kept);
 
 	const connection = savedConnection(CONNECTION_KEY);
 	const syncer = ToolSync({

@@ -56,12 +56,12 @@ npx playwright test
 ## Shared files
 
 It also loads files shared by all the tools from the main site (raiwet.github.io), by
-dated release. This one uses **2026-12-23**:
+dated release. This one uses **2026-12-25**:
 
-- `/projects/assets/css/2026-12-23/`: `tool.css` (the base look), `popup.css` (the Guide pop-up) and `scroll.css` (scroll bars)
-- `/projects/assets/js/2026-12-23/`: `look.js`, `remember.js`, `choices.js`, `pin.js`, `guide.js`, `popup.js`, `install.js`, `store.js`, `safety.js`, `copy.js`, `sync.js`, `tracker.js` and `sheet-script.gs`
+- `/projects/assets/css/2026-12-25/`: `tool.css` (the base look), `popup.css` (the Guide pop-up) and `scroll.css` (scroll bars)
+- `/projects/assets/js/2026-12-25/`: `look.js`, `remember.js`, `choices.js`, `pin.js`, `guide.js`, `popup.js`, `install.js`, `store.js`, `safety.js`, `copy.js`, `sync.js`, `tracker.js` and `sheet-script.gs`
 
-To move it to a newer release, change `2026-12-23` in `docs/index.html` and `docs/sw.js`, and check
+To move it to a newer release, change `2026-12-25` in `docs/index.html` and `docs/sw.js`, and check
 the tool still looks and works right. Details are in the main site's `docs/projects/assets/README.md`.
 
 What you pick is kept until the tab is closed, and never sent. Favourites go only to your own Sheet or file.

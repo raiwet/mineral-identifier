@@ -272,7 +272,7 @@ test('favourites reach the Sheet and a second device, and so does taking one off
 	await star(page, 'sylvite');
 	await expect.poll(inSheet, { timeout: 15000 }).toEqual(['Gold', 'Sylvite']);
 	const [headers, gold] = (await sheet.dump())['Favourite minerals'];
-	expect(headers).toEqual(['Mineral', 'Formula', 'Group', 'Added']);
+	expect(headers).toEqual(['Mineral', 'Formula', 'Group', 'Added', 'Changed']);
 	expect(gold.slice(0, 3)).toEqual(['Gold', 'Au', 'Native elements']);
 	const other = await device();
 	await star(other, 'uraninite');
