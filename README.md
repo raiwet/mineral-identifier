@@ -4,6 +4,13 @@ For hand samples and core. Pick what you see and test, in any order, and it list
 
 Live at **[raiwet.ca/mineral-identifier](https://raiwet.ca/mineral-identifier/)**, served by GitHub Pages from `docs/`.
 
+## Before relying on it
+
+- **It's a guide to what a mineral could be, not proof.** Hand tests can't settle some of them. Use a thin section, X-ray diffraction or an analysis when it matters.
+- **It only knows the minerals on its list.** Something that isn't on it will still get a best match.
+- **Real samples are weathered, mixed or fine-grained,** and read softer, lighter or duller than the numbers here.
+- **Some minerals are harmful:** uranium minerals, asbestos, and ones with arsenic, lead or mercury. Don't taste them, breathe the dust or keep them where people sleep. Being named here doesn't make a sample safe, and not being named doesn't either.
+
 ## Files
 
 | File | What it is |
